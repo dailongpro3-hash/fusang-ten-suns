@@ -94,7 +94,8 @@ export function createTangguOcean(): TangguOceanHandle {
 
         float height = (spiral1 * 0.34 + spiral2 * 0.14) * vortexMask + pulseWave * innerMask;
         // Slight central funnel basin depression around the roots
-        height -= exp(-pow((r - 9.0) * 0.12, 2.0)) * 0.35;
+        float basinD = (r - 9.0) * 0.12;
+        height -= exp(-(basinD * basinD)) * 0.35;
 
         pos.y += height;
         vec4 worldPos = modelMatrix * vec4(pos, 1.0);
@@ -164,8 +165,8 @@ export function createTangguOcean(): TangguOceanHandle {
         float ringPhase3 = r * 0.68 - angle * 4.0 - uTime * 0.95 + turb * 1.8;
 
         // Sharper ridges so dark troughs contrast dramatically against glowing turquoise/crimson rings
-        float ridge1 = pow(smoothstep(0.45, 0.98, sin(ringPhase1) * 0.5 + 0.5), 1.5);
-        float ridge2 = pow(smoothstep(0.62, 0.99, sin(ringPhase2) * 0.5 + 0.5), 1.8);
+        float ridge1 = pow(max(smoothstep(0.45, 0.98, sin(ringPhase1) * 0.5 + 0.5), 0.0001), 1.5);
+        float ridge2 = pow(max(smoothstep(0.62, 0.99, sin(ringPhase2) * 0.5 + 0.5), 0.0001), 1.8);
         float broadSwirl = sin(ringPhase3) * 0.5 + 0.5;
 
         // Concentrate iconic luminous spiral rings around r = 5.5..38, softening smoothly outward
@@ -180,10 +181,12 @@ export function createTangguOcean(): TangguOceanHandle {
         foamMask += smoothstep(0.76, 0.98, fineTurb) * 0.18 * vortexZone;
 
         // Subtle warm/bioluminescent eddy hugging the Fusang root shore
-        float rootGlow = exp(-pow((r - 7.4) * 0.34, 2.0)) * (0.55 + 0.45 * turb);
+        float rootD = (r - 7.4) * 0.34;
+        float rootGlow = exp(-(rootD * rootD)) * (0.55 + 0.45 * turb);
 
         // Outward golden shock-ring during Solar Ascent
-        float pulseRing = exp(-pow((r - (8.0 + (1.0 - uAscentPulse) * 34.0)) * 0.42, 2.0)) * uAscentPulse;
+        float pulseD = (r - (8.0 + (1.0 - uAscentPulse) * 34.0)) * 0.42;
+        float pulseRing = exp(-(pulseD * pulseD)) * uAscentPulse;
 
         vec3 col = mix(baseCol, uFoamColor, clamp(foamMask * 0.95, 0.0, 0.92));
         col += uFoamColor * (foamMask * foamMask * 0.38);
@@ -204,9 +207,9 @@ export function createTangguOcean(): TangguOceanHandle {
         vec3 L = normalize(uSunPos - vWorldPos);
         vec3 H = normalize(V + L);
 
-        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.8);
-        float specTight = pow(max(dot(N, H), 0.0), 110.0);
-        float specBroad = pow(max(dot(N, H), 0.0), 22.0);
+        float fresnel = pow(max(1.0 - clamp(dot(N, V), 0.0, 1.0), 0.0001), 3.8);
+        float specTight = pow(max(dot(N, H), 0.0001), 110.0);
+        float specBroad = pow(max(dot(N, H), 0.0001), 22.0);
 
         // Sun reflection path across the swirling water
         col += uHighlightColor * (specTight * 1.45 + specBroad * 0.24) * outerWaterMask;

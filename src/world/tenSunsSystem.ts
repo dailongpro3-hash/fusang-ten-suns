@@ -91,7 +91,8 @@ function createSolarPlasmaMaterial(phaseOffset: number): {
         vec3 N = normalize(vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
         float ndv = clamp(dot(N, V), 0.0, 1.0);
-        float fresnel = pow(1.0 - ndv, 2.1);
+        float oneMinusNdv = max(1.0 - ndv, 0.0001);
+        float fresnel = pow(oneMinusNdv, 2.1);
 
         // Animated solar convection plasma
         vec3 sampleP = vLocalPos * 4.2 + vec3(uTime * 0.42 + uPhase, -uTime * 0.31, uTime * 0.27);
@@ -103,11 +104,11 @@ function createSolarPlasmaMaterial(phaseOffset: number): {
 
         // Signature Solar Eclipse Solstice look: deep pitch-black obsidian core + razor-bright fiery corona ring!
         float blackMask = smoothstep(0.32, 0.46, ndv);
-        float coronaRing = smoothstep(0.08, 0.58, 1.0 - ndv) * (1.0 - blackMask) * (0.9 + 0.6 * plasma);
-        float tightRim = pow(1.0 - ndv, 3.0);
+        float coronaRing = smoothstep(0.08, 0.58, oneMinusNdv) * (1.0 - blackMask) * (0.9 + 0.6 * plasma);
+        float tightRim = pow(oneMinusNdv, 3.0);
         vec3 eclipseSun = vec3(0.008, 0.002, 0.004);
         eclipseSun += uCoronaColor * (coronaRing * 3.1 + tightRim * 4.4);
-        eclipseSun += uOuterColor * (pow(1.0 - ndv, 1.7) * 2.1 * (1.0 - blackMask * 0.85));
+        eclipseSun += uOuterColor * (pow(oneMinusNdv, 1.7) * 2.1 * (1.0 - blackMask * 0.85));
 
         vec3 finalCol = mix(normalSun, eclipseSun, uEclipse);
         finalCol *= (1.0 + uHoverBoost * 0.45);
@@ -167,7 +168,7 @@ function createGoldenCrowRig(): {
       void main() {
         vec3 N = normalize(vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
-        float fresnel = pow(1.0 - abs(dot(N, V)), 2.2);
+        float fresnel = pow(max(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 0.0001), 2.2);
 
         // Dawn / Starry: sharp dark mythic crow silhouette edged in molten gold
         vec3 dawnBody = vec3(0.11, 0.045, 0.018) + uRimColor * fresnel * 1.45;
@@ -539,9 +540,9 @@ export function createTenSunsSystem(
 
       void main() {
         // vUv.x = 0 at crow head, 1 at trailing tail tip
-        float across = 1.0 - abs(vUv.y * 2.0 - 1.0);
+        float across = max(1.0 - abs(vUv.y * 2.0 - 1.0), 0.0001);
         float core = pow(across, 1.8);
-        float lengthFade = pow(1.0 - vUv.x, 1.55);
+        float lengthFade = pow(max(1.0 - vUv.x, 0.0001), 1.55);
         float wisps = 0.7 + 0.3 * sin(vUv.x * 26.0 - uTime * 7.5 + vUv.y * 5.0);
         vec3 col = mix(uColorHead * 1.5, uColorTail * 1.3, smoothstep(0.05, 0.72, vUv.x));
         gl_FragColor = vec4(col, core * lengthFade * wisps * 0.85);

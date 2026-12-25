@@ -96,18 +96,20 @@ async function bootstrap(): Promise<void> {
 
   scene.add(keyLight, hemiLight, coreLight, rimLight);
 
-  // 5. Post-Processing Pipeline (MSAA HalfFloat target -> RenderPass -> UnrealBloomPass -> OutputPass)
-  const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+  // 5. Post-Processing Pipeline (HalfFloat HDR target -> RenderPass -> UnrealBloomPass -> OutputPass)
+  // Avoid MSAA samples on HalfFloatType to prevent black frames / incomplete FBOs on embedded ANGLE drivers
+  const initW = Math.max(window.innerWidth, 1);
+  const initH = Math.max(window.innerHeight, 1);
+  const renderTarget = new THREE.WebGLRenderTarget(initW, initH, {
     type: THREE.HalfFloatType,
-    samples: 4,
   });
   const composer = new EffectComposer(renderer, renderTarget);
   composer.setPixelRatio(renderer.getPixelRatio());
-  composer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(initW, initH);
 
   const renderPass = new RenderPass(scene, camera);
   const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    new THREE.Vector2(initW, initH),
     initialPalette.bloomStrength,
     0.58,
     initialPalette.bloomThreshold,
@@ -242,6 +244,7 @@ async function bootstrap(): Promise<void> {
   const onResize = () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    if (w <= 0 || h <= 0) return;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);

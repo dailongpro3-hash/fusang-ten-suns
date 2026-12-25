@@ -95,7 +95,8 @@ function createSkyDome(): {
         sky = mix(sky, uZenith, smoothstep(0.28, 0.88, h));
 
         // Subtle atmospheric horizon band warmth
-        float horizonRibbon = exp(-pow(abs(dir.y - 0.04) * 6.5, 2.0));
+        float hBand = abs(dir.y - 0.04) * 6.5;
+        float horizonRibbon = exp(-(hBand * hBand));
         sky += uHorizon * horizonRibbon * 0.25;
 
         // Sweeping painted mythic sky cloud strata
@@ -106,13 +107,13 @@ function createSkyDome(): {
           float clouds = smoothstep(0.42, 0.86, n1 * 0.72 + n2 * 0.35);
           float cloudFade = smoothstep(0.01, 0.14, dir.y) * (1.0 - smoothstep(0.62, 0.95, dir.y));
 
-          float sunAlign = max(dot(dir, normalize(uSunDir)), 0.0);
-          vec3 cloudLit = mix(uMid * 1.15, uSunGlow, 0.38 + 0.52 * pow(sunAlign, 2.0));
+          float sunAlign = clamp(dot(dir, normalize(uSunDir)), 0.0, 1.0);
+          vec3 cloudLit = mix(uMid * 1.15, uSunGlow, 0.38 + 0.52 * (sunAlign * sunAlign));
           sky = mix(sky, cloudLit, clouds * cloudFade * (0.42 + uEclipse * 0.18));
         }
 
         // Solar atmospheric scatter tracking the soaring Golden Crow
-        float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+        float sunDot = clamp(dot(dir, normalize(uSunDir)), 0.0001, 1.0);
         float wideScatter = pow(sunDot, 4.0) * 0.36;
         float tightScatter = pow(sunDot, 28.0) * 0.45;
         sky += uSunGlow * (wideScatter + tightScatter) * (1.0 - uEclipse * 0.35);
@@ -146,7 +147,8 @@ function createSkyDome(): {
           sky += vec3(0.82, 0.92, 1.0) * fDot * horizonFade * uStarIntensity * 1.1;
 
           // Celestial Milky Way mist diagonal
-          float milky = exp(-pow((dir.x * 0.65 - dir.z * 0.5 + dir.y * 0.35 - 0.18) * 3.8, 2.0));
+          float milkyD = (dir.x * 0.65 - dir.z * 0.5 + dir.y * 0.35 - 0.18) * 3.8;
+          float milky = exp(-(milkyD * milkyD));
           float milkyNoise = fbm(dir.xz * 4.5 + vec2(3.1, 1.7));
           sky += vec3(0.22, 0.46, 0.78) * milky * milkyNoise * horizonFade * uStarIntensity * 0.28;
         }
@@ -303,7 +305,7 @@ function createShanShuiMountains(): {
 
         // Directional sunlit crag faces + backlit golden/crimson ridge glow
         float ndl = max(dot(N, L), 0.0);
-        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.5) * max(dot(N, L) * 0.5 + 0.5, 0.0);
+        float rim = pow(max(1.0 - clamp(dot(N, V), 0.0, 1.0), 0.0001), 2.5) * max(dot(N, L) * 0.5 + 0.5, 0.0);
         float summitFactor = smoothstep(4.0, 32.0, vWorldPos.y);
 
         vec3 col = baseRock * (0.72 + 0.52 * ndl);
